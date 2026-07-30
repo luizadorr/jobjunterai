@@ -1,0 +1,67 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Perfis de busca do Job Hunter AI
+# Cada perfil gera buscas independentes nos coletores habilitados.
+# ─────────────────────────────────────────────────────────────────────────────
+
+profiles:
+  - name: "Desenvolvedor Full Stack Junior"
+    enabled: true
+    collectors:
+      - gupy
+      - linkedin
+
+    # Termos de busca enviados às plataformas
+    keywords:
+      - "desenvolvedor full stack"
+      - "desenvolvedor junior"
+      - "desenvolvedor web"
+      - "programador junior"
+      - "full stack developer"
+
+    # Tecnologias desejadas (usadas pela IA para pontuar)
+    technologies:
+      - PHP
+      - Laravel
+      - Vue.js
+      - JavaScript
+      - Python
+      - MySQL
+      - HTML
+      - CSS
+
+    # Localização
+    location: "Salvador, Bahia"
+    location_radius_km: 50         # também busca cidades próximas
+
+    # Modalidade: remote | hybrid | onsite | any
+    modality: any
+
+    # Nível de experiência preferido (usado pela IA para pontuar)
+    experience_levels:
+      - junior
+      - trainee
+      - estagio
+
+    # Palavras que, se presentes, aumentam o score da IA
+    boost_keywords:
+      - "php"
+      - "laravel"
+      - "vue"
+      - "inertia"
+      - "junior"
+      - "pleno"
+      - "remoto"
+
+    # Palavras que, se presentes, reduzem o score da IA
+    penalty_keywords:
+      - "senior"
+      - "10 anos"
+      - "8 anos"
+      - "arquiteto"
+      - "tech lead"
+      - ".NET"
+      - "Ruby"
+      - "Golang"
+
+    # Score mínimo para notificar (sobrescreve o global se definido)
+    minimum_score: 60

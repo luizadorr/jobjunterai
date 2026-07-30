@@ -1,0 +1,30 @@
+version: "3.9"
+
+services:
+  job_hunter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: job_hunter_ai
+    restart: "no"           # O cron da VPS controla a execução
+    env_file:
+      - .env
+    volumes:
+      - ./logs:/app/logs    # Persiste logs fora do container
+      - ./config:/app/config  # Permite editar perfis sem rebuild
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # Acessa MySQL da VPS
+    network_mode: bridge
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# ─── Para executar manualmente ───────────────────────────────────────────────
+# docker compose run --rm job_hunter
+#
+# ─── Para agendar via cron na VPS ────────────────────────────────────────────
+# Adicione ao crontab (crontab -e):
+# */30 * * * * cd /caminho/para/job_hunter_ai && docker compose run --rm job_hunter >> /var/log/job_hunter_cron.log 2>&1
