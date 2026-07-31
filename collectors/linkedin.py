@@ -128,14 +128,13 @@ class LinkedInCollector(BaseCollector):
         # Scroll para carregar mais vagas (lazy loading)
         await self._scroll_page(page)
 
-        # Extrai cards de vagas
+        # Extrai cards de vagas — tenta múltiplos seletores para resiliência
         job_cards = await page.query_selector_all(
-            "li.jobs-search__results-list > div, .job-search-card"
+            "li.jobs-search__results-list > div, "
+            ".job-search-card, "
+            ".base-card, "
+            "[data-entity-urn*='jobPosting']"
         )
-
-        if not job_cards:
-            # Tenta seletor alternativo
-            job_cards = await page.query_selector_all("[data-entity-urn]")
 
         logger.debug(f"[LinkedIn] {len(job_cards)} cards encontrados para '{keyword}'")
 
@@ -150,39 +149,41 @@ class LinkedInCollector(BaseCollector):
     async def _parse_card(self, card) -> RawJob | None:
         """Extrai dados de um card de vaga do LinkedIn."""
         try:
-            # Título
-            title_el = await card.query_selector(
-                "h3.base-search-card__title, .job-search-card__title, h3"
-            )
-            title = (await title_el.inner_text()).strip() if title_el else None
+            title = await self._get_text(card, [
+                "h3.base-search-card__title",
+                ".job-search-card__title",
+                "h3.job-card-list__title",
+                "h3",
+            ])
             if not title:
                 return None
 
-            # Empresa
-            company_el = await card.query_selector(
-                "h4.base-search-card__subtitle, .job-search-card__company-name, h4"
-            )
-            company = (await company_el.inner_text()).strip() if company_el else "Empresa não informada"
+            company = await self._get_text(card, [
+                "h4.base-search-card__subtitle",
+                ".job-search-card__company-name",
+                "h4.job-card-container__company-name",
+                "h4",
+            ]) or "Empresa não informada"
 
-            # Localização
-            location_el = await card.query_selector(
-                ".job-search-card__location, .base-search-card__metadata span"
-            )
-            location = (await location_el.inner_text()).strip() if location_el else None
+            location = await self._get_text(card, [
+                ".job-search-card__location",
+                ".base-search-card__metadata span",
+                ".job-card-container__metadata-item",
+                "[class*='location']",
+            ])
 
-            # URL
-            link_el = await card.query_selector("a.base-card__full-link, a[href*='/jobs/view/']")
-            href = await link_el.get_attribute("href") if link_el else None
-            if not href:
+            href = await self._get_attr(card, [
+                "a.base-card__full-link",
+                "a[href*='/jobs/view/']",
+                "a[href*='linkedin.com/jobs/']",
+            ], "href")
+            if not href or "linkedin.com/jobs" not in href:
                 return None
-            # Limpa parâmetros da URL
             job_url = href.split("?")[0]
 
-            # Data de publicação
             date_el = await card.query_selector("time")
             posted_at = await date_el.get_attribute("datetime") if date_el else None
 
-            # Detecta modalidade pela localização
             modality = self._detect_modality(location or "")
 
             return RawJob(
@@ -197,6 +198,32 @@ class LinkedInCollector(BaseCollector):
         except Exception as e:
             logger.debug(f"[LinkedIn] Erro ao parsear card: {e}")
             return None
+
+    async def _get_text(self, el, selectors: list[str]) -> str | None:
+        """Tenta cada seletor em ordem e retorna o primeiro texto não-vazio encontrado."""
+        for sel in selectors:
+            try:
+                child = await el.query_selector(sel)
+                if child:
+                    text = (await child.inner_text()).strip()
+                    if text:
+                        return text
+            except Exception:
+                continue
+        return None
+
+    async def _get_attr(self, el, selectors: list[str], attr: str) -> str | None:
+        """Tenta cada seletor em ordem e retorna o primeiro atributo não-vazio encontrado."""
+        for sel in selectors:
+            try:
+                child = await el.query_selector(sel)
+                if child:
+                    val = await child.get_attribute(attr)
+                    if val:
+                        return val
+            except Exception:
+                continue
+        return None
 
     @staticmethod
     def _detect_modality(location: str) -> str | None:

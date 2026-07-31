@@ -17,6 +17,7 @@ from datetime import datetime
 from ai.analyzer import JobAnalyzer
 from ai.facade import LLMFacade
 from collectors.base import BaseCollector, RawJob
+from config.settings import get_settings
 from models.job import Job
 from models.notification import Notification
 from models.run_log import RunLog
@@ -71,7 +72,7 @@ class Pipeline:
         self.notifiers = notifiers
         self.llm = llm
         self.profile = profile
-        self.minimum_score = profile.get("minimum_score", 60)
+        self.minimum_score = profile.get("minimum_score", get_settings().ai_minimum_score)
 
     async def run(self) -> PipelineStats:
         """Executa o pipeline completo para um coletor e perfil."""
@@ -123,20 +124,16 @@ class Pipeline:
         # ── 4. Análise IA ──────────────────────────────────────────────────────
         analyzer = JobAnalyzer(llm=self.llm, profile=self.profile)
         analyzed_jobs: list[Job] = []
+        pending_ai_updates: list[tuple[int, float, str]] = []  # (id, score, reasoning)
 
         for job in new_jobs_db:
             try:
                 result = await analyzer.analyze(job)
-                with get_session() as session:
-                    JobRepository(session).update_ai_analysis(
-                        job_id=job.id,
-                        score=result.score,
-                        reasoning=result.summary,
-                    )
                 job.ai_score = result.score
                 job.ai_reasoning = result.summary
                 job.ai_analyzed = True
                 analyzed_jobs.append(job)
+                pending_ai_updates.append((job.id, result.score, result.summary))
                 stats.jobs_analyzed += 1
             except Exception as e:
                 msg = f"Falha na análise '{job.title}': {e}"
@@ -146,16 +143,34 @@ class Pipeline:
             # Pequena pausa entre análises para não estourar rate limit
             await asyncio.sleep(0.5)
 
+        if pending_ai_updates:
+            with get_session() as session:
+                repo = JobRepository(session)
+                for job_id, score, reasoning in pending_ai_updates:
+                    repo.update_ai_analysis(job_id=job_id, score=score, reasoning=reasoning)
+
         # ── 5. Notificação ─────────────────────────────────────────────────────
         qualified = [j for j in analyzed_jobs if (j.ai_score or 0) >= self.minimum_score]
         logger.info(f"[Pipeline] Vagas qualificadas para notificação: {len(qualified)}/{len(analyzed_jobs)}")
 
+        notification_records: list[Notification] = []
+        notified_job_ids: list[int] = []
+
         for job in qualified:
-            notified = await self._notify(job)
+            notified, records = await self._notify(job)
+            notification_records.extend(records)
             if notified:
                 stats.jobs_notified += 1
-                with get_session() as session:
-                    JobRepository(session).mark_notified(job.id)
+                notified_job_ids.append(job.id)
+
+        if notification_records or notified_job_ids:
+            with get_session() as session:
+                notif_repo = NotificationRepository(session)
+                job_repo = JobRepository(session)
+                for record in notification_records:
+                    notif_repo.save(record)
+                for job_id in notified_job_ids:
+                    job_repo.mark_notified(job_id)
 
         # ── 6. RunLog ──────────────────────────────────────────────────────────
         await self._save_run_log(stats)
@@ -168,27 +183,24 @@ class Pipeline:
         )
         return stats
 
-    async def _notify(self, job: Job) -> bool:
-        """Envia notificação para todos os notificadores configurados."""
+    async def _notify(self, job: Job) -> tuple[bool, list[Notification]]:
+        """Envia notificação e retorna (sucesso, registros para salvar em batch)."""
         success = False
+        records: list[Notification] = []
         for notifier in self.notifiers:
             ok = await notifier.send(job)
-            channel = notifier.name
-
-            with get_session() as session:
-                notif = Notification(
-                    job_id=job.id,
-                    channel=channel,
-                    status="sent" if ok else "failed",
-                )
-                NotificationRepository(session).save(notif)
-
+            records.append(Notification(
+                job_id=job.id,
+                channel=notifier.name,
+                status="sent" if ok else "failed",
+            ))
             if ok:
                 success = True
             else:
-                logger.warning(f"[Pipeline] Falha ao notificar via {channel} para '{job.title}'")
-
-        return success
+                logger.warning(
+                    f"[Pipeline] Falha ao notificar via {notifier.name} para '{job.title}'"
+                )
+        return success, records
 
     def _raw_to_model(self, raw: RawJob) -> Job:
         """Converte RawJob em model Job para persistência."""

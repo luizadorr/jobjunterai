@@ -51,39 +51,52 @@ class Orchestrator:
             return
 
         notifiers = self._build_notifiers()
-        all_stats: list[PipelineStats] = []
 
+        tasks = []
         for profile in profiles:
             if not profile.get("enabled", True):
                 logger.info(f"Perfil '{profile.get('name')}' desabilitado. Pulando.")
                 continue
+            for collector_name in profile.get("collectors", []):
+                tasks.append(self._run_single_pipeline(profile, collector_name, notifiers))
 
-            collector_names: list[str] = profile.get("collectors", [])
-            logger.info(
-                f"Processando perfil: '{profile.get('name')}' | "
-                f"Coletores: {collector_names}"
-            )
+        if not tasks:
+            logger.warning("Nenhuma combinação de perfil/coletor habilitada.")
+            return
 
-            for collector_name in collector_names:
-                try:
-                    collector = get_collector(collector_name)
-                    pipeline = Pipeline(
-                        collector=collector,
-                        notifiers=notifiers,
-                        llm=self.llm,
-                        profile=profile,
-                    )
-                    stats = await pipeline.run()
-                    all_stats.append(stats)
-                except Exception as e:
-                    logger.error(
-                        f"Erro crítico no pipeline "
-                        f"[{profile.get('name')} / {collector_name}]: {e}"
-                    )
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        all_stats: list[PipelineStats] = []
+        for r in results:
+            if isinstance(r, Exception):
+                logger.error(f"[Orchestrator] Pipeline falhou inesperadamente: {r}")
+            elif r is not None:
+                all_stats.append(r)
 
         # Envia resumo consolidado
         await self._send_summary(notifiers, all_stats)
         logger.info("Job Hunter AI — Ciclo concluído.")
+
+    async def _run_single_pipeline(
+        self, profile: dict, collector_name: str, notifiers: list
+    ) -> PipelineStats | None:
+        """Executa o pipeline para um par (perfil, coletor)."""
+        logger.info(
+            f"Iniciando pipeline: '{profile.get('name')}' | Coletor: {collector_name}"
+        )
+        try:
+            collector = get_collector(collector_name)
+            pipeline = Pipeline(
+                collector=collector,
+                notifiers=notifiers,
+                llm=self.llm,
+                profile=profile,
+            )
+            return await pipeline.run()
+        except Exception as e:
+            logger.error(
+                f"Erro crítico no pipeline [{profile.get('name')} / {collector_name}]: {e}"
+            )
+            return None
 
     def _load_profiles(self) -> list[dict]:
         """Carrega e valida perfis de busca do YAML."""
