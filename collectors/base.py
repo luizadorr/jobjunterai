@@ -45,7 +45,7 @@ class BaseCollector(ABC):
     async def collect(
         self,
         keywords: list[str],
-        location: str,
+        locations: list[str],
         **kwargs,
     ) -> list[RawJob]:
         """
@@ -53,7 +53,7 @@ class BaseCollector(ABC):
 
         Args:
             keywords: termos de busca
-            location: localização desejada
+            locations: lista de localizações desejadas
             **kwargs: parâmetros adicionais específicos do coletor
 
         Returns:

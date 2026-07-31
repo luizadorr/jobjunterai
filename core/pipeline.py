@@ -87,9 +87,10 @@ class Pipeline:
 
         # ── 1. Coleta ──────────────────────────────────────────────────────────
         try:
+            locations = self.profile.get("locations") or [self.profile.get("location", "")]
             raw_jobs = await self.collector.collect(
                 keywords=self.profile.get("keywords", []),
-                location=self.profile.get("location", ""),
+                locations=locations,
             )
             stats.jobs_collected = len(raw_jobs)
             logger.info(f"[Pipeline] Coletadas: {stats.jobs_collected} vagas brutas")

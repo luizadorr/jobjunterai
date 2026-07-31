@@ -47,7 +47,7 @@ class GupyCollector(BaseCollector):
     async def collect(
         self,
         keywords: list[str],
-        location: str,
+        locations: list[str],
         **kwargs,
     ) -> list[RawJob]:
         all_jobs: list[RawJob] = []
@@ -59,13 +59,12 @@ class GupyCollector(BaseCollector):
             follow_redirects=True,
         ) as client:
             for keyword in keywords:
-                logger.info(f"[Gupy] Buscando: '{keyword}' em '{location}'")
-                jobs = await self._search_keyword(client, keyword, location, seen_ids)
-                all_jobs.extend(jobs)
-                logger.info(f"[Gupy] '{keyword}' → {len(jobs)} vagas novas")
-
-                # Delay entre keywords
-                await self._sleep()
+                for location in locations:
+                    logger.info(f"[Gupy] Buscando: '{keyword}' em '{location}'")
+                    jobs = await self._search_keyword(client, keyword, location, seen_ids)
+                    all_jobs.extend(jobs)
+                    logger.info(f"[Gupy] '{keyword}' / '{location}' → {len(jobs)} vagas novas")
+                    await self._sleep()
 
         logger.info(f"[Gupy] Total coletado: {len(all_jobs)} vagas")
         return all_jobs

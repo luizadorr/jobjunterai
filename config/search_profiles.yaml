@@ -4,7 +4,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 profiles:
-  - name: "Desenvolvedor Full Stack Junior"
+  - name: "Desenvolvedor Full Stack"
     enabled: true
     collectors:
       - gupy
@@ -15,7 +15,9 @@ profiles:
       - "desenvolvedor full stack"
       - "desenvolvedor junior"
       - "desenvolvedor web"
-      - "programador junior"
+      - "programador"
+      - "analista de sistemas"
+      - "analista de TI"
       - "full stack developer"
 
     # Tecnologias desejadas (usadas pela IA para pontuar)
@@ -23,15 +25,24 @@ profiles:
       - PHP
       - Laravel
       - Vue.js
+      - node.js
+      - React
       - JavaScript
       - Python
       - MySQL
       - HTML
       - CSS
 
-    # Localização
-    location: "Salvador, Bahia"
-    location_radius_km: 50         # também busca cidades próximas
+    # Localizações — cada cidade é buscada separadamente
+    locations:
+      - "Salvador, Bahia"
+      - "São Paulo, SP"
+      - "Rio de Janeiro, RJ"
+      #- "Belo Horizonte, MG"
+      #- "Curitiba, PR"
+      #- "Porto Alegre, RS"
+      #- "Recife, PE"
+      #- "Fortaleza, CE"
 
     # Modalidade: remote | hybrid | onsite | any
     modality: any
@@ -41,12 +52,14 @@ profiles:
       - junior
       - trainee
       - estagio
+      - pleno
 
     # Palavras que, se presentes, aumentam o score da IA
     boost_keywords:
       - "php"
       - "laravel"
       - "vue"
+      - "SQL"
       - "inertia"
       - "junior"
       - "pleno"

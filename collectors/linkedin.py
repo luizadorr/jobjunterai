@@ -43,7 +43,7 @@ class LinkedInCollector(BaseCollector):
     async def collect(
         self,
         keywords: list[str],
-        location: str,
+        locations: list[str],
         **kwargs,
     ) -> list[RawJob]:
         all_jobs: list[RawJob] = []
@@ -76,15 +76,15 @@ class LinkedInCollector(BaseCollector):
             page = await context.new_page()
 
             for keyword in keywords:
-                logger.info(f"[LinkedIn] Buscando: '{keyword}' em '{location}'")
-                try:
-                    jobs = await self._search_keyword(page, keyword, location, seen_urls)
-                    all_jobs.extend(jobs)
-                    logger.info(f"[LinkedIn] '{keyword}' → {len(jobs)} vagas novas")
-                except Exception as e:
-                    logger.error(f"[LinkedIn] Erro ao buscar '{keyword}': {e}")
-
-                await self._sleep(3, 6)
+                for location in locations:
+                    logger.info(f"[LinkedIn] Buscando: '{keyword}' em '{location}'")
+                    try:
+                        jobs = await self._search_keyword(page, keyword, location, seen_urls)
+                        all_jobs.extend(jobs)
+                        logger.info(f"[LinkedIn] '{keyword}' / '{location}' → {len(jobs)} vagas novas")
+                    except Exception as e:
+                        logger.error(f"[LinkedIn] Erro ao buscar '{keyword}' em '{location}': {e}")
+                    await self._sleep(3, 6)
 
             await browser.close()
 
