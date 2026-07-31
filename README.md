@@ -43,8 +43,8 @@ Agente inteligente para monitoramento automático de vagas de emprego, com anál
 ### 1. Clone o repositório
 
 ```bash
-git clone https://github.com/luizadorr/jobjunterai.git
-cd jobjunterai
+git clone https://github.com/luizadorr/jobhunterai.git
+cd jobhunterai
 ```
 
 ### 2. Configure o arquivo .env
