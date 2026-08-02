@@ -103,8 +103,9 @@ class LinkedInCollector(BaseCollector):
         params = {
             "keywords": keyword,
             "location": location,
-            "f_TPR": "r86400",   # últimas 24h
-            "sortBy": "DD",      # mais recentes
+            "geoId": "106057199",  # Brasil — força resultados do Brasil
+            "f_TPR": "r86400",     # últimas 24h
+            "sortBy": "DD",        # mais recentes
         }
         url = f"{LINKEDIN_JOBS_URL}?{urlencode(params)}"
 
