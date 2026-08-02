@@ -2,7 +2,6 @@
 Testes para o Deduplicador.
 """
 
-import pytest
 from unittest.mock import MagicMock
 
 from collectors.base import RawJob
@@ -14,43 +13,51 @@ def make_raw_job(title="Dev Full Stack", company="Empresa X", url="https://exemp
     return RawJob(title=title, company=company, url=url, source="gupy")
 
 
-class TestDeduplicator:
-    def setup_method(self):
-        """Configura mock do repositório antes de cada teste."""
-        self.repo_mock = MagicMock()
-        self.repo_mock.exists_by_hash.return_value = False
-        self.dedup = Deduplicator(self.repo_mock)
+def make_seen(contains=False) -> MagicMock:
+    seen = MagicMock()
+    seen.contains.return_value = contains
+    return seen
 
+
+class TestDeduplicator:
     def test_nova_vaga_passa(self):
-        job = make_raw_job()
-        novas, duplicatas = self.dedup.filter([job])
+        dedup = Deduplicator(make_seen(contains=False))
+        novas, duplicatas = dedup.filter([make_raw_job()])
         assert len(novas) == 1
         assert duplicatas == 0
 
     def test_duplicata_na_mesma_lista(self):
-        job1 = make_raw_job()
-        job2 = make_raw_job()  # mesma vaga
-        novas, duplicatas = self.dedup.filter([job1, job2])
+        dedup = Deduplicator(make_seen(contains=False))
+        novas, duplicatas = dedup.filter([make_raw_job(), make_raw_job()])
         assert len(novas) == 1
         assert duplicatas == 1
 
-    def test_duplicata_no_banco(self):
-        self.repo_mock.exists_by_hash.return_value = True
-        job = make_raw_job()
-        novas, duplicatas = self.dedup.filter([job])
+    def test_duplicata_no_arquivo(self):
+        dedup = Deduplicator(make_seen(contains=True))
+        novas, duplicatas = dedup.filter([make_raw_job()])
         assert len(novas) == 0
         assert duplicatas == 1
 
     def test_hash_injetado_no_extra(self):
+        dedup = Deduplicator(make_seen(contains=False))
         job = make_raw_job()
-        novas, _ = self.dedup.filter([job])
+        novas, _ = dedup.filter([job])
         assert "_hash" in novas[0].extra
-        expected_hash = generate_job_hash(job.title, job.company, job.url)
-        assert novas[0].extra["_hash"] == expected_hash
+        assert novas[0].extra["_hash"] == generate_job_hash(job.title, job.company, job.url)
 
     def test_vagas_diferentes_passam(self):
+        dedup = Deduplicator(make_seen(contains=False))
         job1 = make_raw_job(url="https://exemplo.com/vaga/1")
         job2 = make_raw_job(url="https://exemplo.com/vaga/2")
-        novas, duplicatas = self.dedup.filter([job1, job2])
+        novas, duplicatas = dedup.filter([job1, job2])
         assert len(novas) == 2
         assert duplicatas == 0
+
+    def test_persist_chama_save(self):
+        seen = make_seen(contains=False)
+        dedup = Deduplicator(seen)
+        job = make_raw_job()
+        job.extra["_hash"] = "abc123"
+        dedup.persist([job])
+        seen.add.assert_called_once_with("abc123")
+        seen.save.assert_called_once()

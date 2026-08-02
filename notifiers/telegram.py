@@ -8,8 +8,8 @@ from telegram import Bot
 from telegram.constants import ParseMode
 from telegram.error import TelegramError
 
+from collectors.base import RawJob
 from config.settings import get_settings
-from models.job import Job
 from utils.logger import logger
 from .base import BaseNotifier
 
@@ -62,7 +62,7 @@ class TelegramNotifier(BaseNotifier):
         self._bot = Bot(token=settings.telegram_bot_token)
         self._chat_id = settings.telegram_chat_id
 
-    async def send(self, job: Job) -> bool:
+    async def send(self, job: RawJob) -> bool:
         """Envia notificação formatada de uma vaga."""
         message = self._format_job_message(job)
         return await self._send_message(message)
@@ -85,7 +85,7 @@ class TelegramNotifier(BaseNotifier):
         )
         return await self._send_message(text)
 
-    def _format_job_message(self, job: Job) -> str:
+    def _format_job_message(self, job: RawJob) -> str:
         score = job.ai_score or 0
         emoji = _score_emoji(score)
         bar = _score_bar(score)

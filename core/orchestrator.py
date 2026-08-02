@@ -19,7 +19,6 @@ from ai.facade import LLMFacade
 from collectors import get_collector
 from notifiers import get_notifier
 from notifiers.telegram import TelegramNotifier
-from repository.database import init_db
 from utils.logger import logger
 from .pipeline import Pipeline, PipelineStats
 
@@ -41,9 +40,6 @@ class Orchestrator:
         logger.info("=" * 60)
         logger.info("Job Hunter AI — Iniciando ciclo de monitoramento")
         logger.info("=" * 60)
-
-        # Garante que o banco e tabelas existem
-        init_db()
 
         profiles = self._load_profiles()
         if not profiles:
@@ -72,14 +68,12 @@ class Orchestrator:
             elif r is not None:
                 all_stats.append(r)
 
-        # Envia resumo consolidado
         await self._send_summary(notifiers, all_stats)
         logger.info("Job Hunter AI — Ciclo concluído.")
 
     async def _run_single_pipeline(
         self, profile: dict, collector_name: str, notifiers: list
     ) -> PipelineStats | None:
-        """Executa o pipeline para um par (perfil, coletor)."""
         logger.info(
             f"Iniciando pipeline: '{profile.get('name')}' | Coletor: {collector_name}"
         )
@@ -99,7 +93,6 @@ class Orchestrator:
             return None
 
     def _load_profiles(self) -> list[dict]:
-        """Carrega e valida perfis de busca do YAML."""
         if not PROFILES_PATH.exists():
             logger.error(f"Arquivo de perfis não encontrado: {PROFILES_PATH}")
             return []
@@ -112,8 +105,6 @@ class Orchestrator:
         return profiles
 
     def _build_notifiers(self) -> list:
-        """Instancia os notificadores configurados."""
-        # Por ora, sempre usa Telegram. Futuramente pode ler do YAML.
         try:
             return [get_notifier("telegram")]
         except Exception as e:
@@ -121,7 +112,6 @@ class Orchestrator:
             return []
 
     async def _send_summary(self, notifiers, all_stats: list[PipelineStats]) -> None:
-        """Envia resumo agregado de todas as execuções."""
         if not all_stats or not notifiers:
             return
 
@@ -133,7 +123,6 @@ class Orchestrator:
             "duration": f"{sum(s.duration_seconds for s in all_stats):.1f}s",
         }
 
-        # Só envia resumo se encontrou algo
         if total_stats["collected"] == 0:
             logger.info("[Orchestrator] Nenhuma vaga coletada. Resumo não enviado.")
             return

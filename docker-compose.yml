@@ -13,8 +13,7 @@ services:
     volumes:
       - ./logs:/app/logs    # Persiste logs fora do container
       - ./config:/app/config  # Permite editar perfis sem rebuild
-    extra_hosts:
-      - "host.docker.internal:host-gateway"   # Acessa MySQL da VPS
+      - ./data:/app/data    # Persiste seen_hashes.json entre execuções
     network_mode: bridge
     logging:
       driver: "json-file"

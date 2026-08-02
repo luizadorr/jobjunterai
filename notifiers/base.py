@@ -4,7 +4,7 @@ Adicionar um novo canal (Discord, email etc.) basta herdar desta classe.
 """
 
 from abc import ABC, abstractmethod
-from models.job import Job
+from collectors.base import RawJob
 
 
 class BaseNotifier(ABC):
@@ -13,7 +13,7 @@ class BaseNotifier(ABC):
     name: str = "base"
 
     @abstractmethod
-    async def send(self, job: Job) -> bool:
+    async def send(self, job: RawJob) -> bool:
         """
         Envia notificação sobre uma vaga.
 

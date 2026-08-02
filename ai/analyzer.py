@@ -6,7 +6,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
-from models.job import Job
+from collectors.base import RawJob
 from utils.logger import logger
 from utils.text_utils import truncate_text
 from .facade import LLMFacade
@@ -37,7 +37,7 @@ class JobAnalyzer:
         self.llm = llm
         self.profile = profile
 
-    async def analyze(self, job: Job) -> AnalysisResult:
+    async def analyze(self, job: RawJob) -> AnalysisResult:
         """
         Analisa uma vaga e retorna o resultado com score e justificativa.
 

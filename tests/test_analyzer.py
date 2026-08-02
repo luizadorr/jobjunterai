@@ -3,10 +3,10 @@ Testes para o JobAnalyzer.
 """
 
 import pytest
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 from ai.analyzer import JobAnalyzer
-from models.job import Job
+from collectors.base import RawJob
 
 
 PROFILE = {
@@ -19,10 +19,8 @@ PROFILE = {
 }
 
 
-def make_job(**kwargs) -> Job:
+def make_job(**kwargs) -> RawJob:
     defaults = dict(
-        id=1,
-        hash="abc123",
         title="Desenvolvedor Full Stack",
         company="Empresa Teste",
         url="https://exemplo.com/vaga/1",
@@ -32,7 +30,7 @@ def make_job(**kwargs) -> Job:
         modality="Remoto",
     )
     defaults.update(kwargs)
-    return Job(**defaults)
+    return RawJob(**defaults)
 
 
 @pytest.mark.asyncio

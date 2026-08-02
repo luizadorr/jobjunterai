@@ -16,21 +16,6 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # ── Banco de Dados ─────────────────────────────────────────────────────────
-    db_host: str = Field(default="host.docker.internal")
-    db_port: int = Field(default=3306)
-    db_name: str = Field(default="job_hunter")
-    db_user: str = Field(default="root")
-    db_password: str = Field(default="")
-
-    @property
-    def database_url(self) -> str:
-        return (
-            f"mysql+pymysql://{self.db_user}:{self.db_password}"
-            f"@{self.db_host}:{self.db_port}/{self.db_name}"
-            f"?charset=utf8mb4"
-        )
-
     # ── Groq (LLM) ────────────────────────────────────────────────────────────
     groq_api_key: str = Field(default="")
     groq_model: str = Field(default="llama3-70b-8192")

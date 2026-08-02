@@ -28,6 +28,10 @@ class RawJob:
     posted_at: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
+    # Preenchido pelo JobAnalyzer após análise
+    ai_score: float | None = None
+    ai_reasoning: str | None = None
+
 
 class BaseCollector(ABC):
     """
